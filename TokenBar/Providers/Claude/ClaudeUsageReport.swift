@@ -6,25 +6,27 @@ import Foundation
 /// own text:
 ///
 /// ```
-/// Current session: 36% used · resets Sep 1 at 2:29am (Asia/Kuala_Lumpur)
-/// Current week (all models): 5% used · resets Sep 6 at 10:59pm (Asia/Kuala_Lumpur)
+/// Current session: 15% used · 32m of 5h · resets Dec 19 at 11:40pm (Asia/Kuala_Lumpur)
+/// Current week (all models): 70% used · day 6 of 7 · resets Dec 20 at 11pm (Asia/Kuala_Lumpur)
 /// ```
 ///
 /// Only these `Current …:` lines are read; the rest of the report is ignored, so
-/// changes elsewhere in it cannot break parsing. A line whose reset stamp cannot
+/// changes elsewhere in it cannot break parsing. After the percentage, a line is
+/// a list of `·`-separated segments; only the `resets …` one is read, so progress
+/// segments such as `day 6 of 7` may come and go. A line whose reset stamp cannot
 /// be read still yields its percentage.
 nonisolated enum ClaudeUsageReport {
     static func parse(_ report: String, now: Date = Date()) -> [UsageLimit] {
         // `Regex` is not Sendable, so it is built per call rather than cached in
         // a static.
-        let line = /^Current (?<window>[^:]+):\s*(?<percent>\d+(?:\.\d+)?)%\s+used(?:\s*·\s*resets\s+(?<reset>.+?))?\s*$/
+        let line = /^Current (?<window>[^:]+):\s*(?<percent>\d+(?:\.\d+)?)%\s+used(?<details>(?:\s*·.*)?)$/
 
         return report.split(separator: "\n").compactMap { rawLine in
             guard let match = rawLine.trimmingCharacters(in: .whitespaces).wholeMatch(of: line) else {
                 return nil
             }
             let window = String(match.window).trimmingCharacters(in: .whitespaces)
-            let reset = match.reset.flatMap { resetDate(String($0), now: now) }
+            let reset = resetStamp(in: match.details).flatMap { resetDate($0, now: now) }
             return UsageLimit(
                 id: identifier(for: window),
                 name: displayName(for: window),
@@ -35,6 +37,14 @@ nonisolated enum ClaudeUsageReport {
                 resetAt: reset
             )
         }
+    }
+
+    /// The `resets …` segment among the `·`-separated details, if any.
+    private static func resetStamp(in details: Substring) -> String? {
+        details.split(separator: "·").lazy
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { $0.hasPrefix("resets ") }
+            .map { String($0.dropFirst("resets ".count)).trimmingCharacters(in: .whitespaces) }
     }
 
     private static func windowDuration(for window: String) -> TimeInterval? {

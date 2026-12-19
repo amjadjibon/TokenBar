@@ -100,6 +100,32 @@ struct ClaudeProviderTests {
         #expect(limits[0].resetAt == calendar.date(from: components))
     }
 
+    /// Newer Claude Code puts progress segments between the percentage and the
+    /// reset stamp.
+    @Test func readsLinesWithProgressSegments() throws {
+        let limits = ClaudeUsageReport.parse(
+            """
+            Current session: 15% used · 32m of 5h · resets Sep 1 at 2:29am (Asia/Kuala_Lumpur)
+            Current week (all models): 70% used · day 6 of 7 · resets Sep 6 at 11pm (Asia/Kuala_Lumpur)
+            """,
+            now: now
+        )
+
+        #expect(limits.map(\.id) == ["session", "week-all-models"])
+        #expect(limits.map(\.usedPercent) == [15, 70])
+
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 9
+        components.day = 1
+        components.hour = 2
+        components.minute = 29
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Kuala_Lumpur"))
+        #expect(limits[0].resetAt == calendar.date(from: components))
+        #expect(limits[1].resetAt != nil)
+    }
+
     /// A percentage is still worth showing when the reset stamp is unreadable.
     @Test func keepsThePercentageWhenTheResetCannotBeParsed() {
         let limits = ClaudeUsageReport.parse("Current session: 40% used · resets soon", now: now)
