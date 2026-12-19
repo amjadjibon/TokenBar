@@ -10,6 +10,7 @@ Instead of opening multiple dashboards or running provider-specific commands, To
 
 - Claude Code
 - OpenAI Codex
+- xAI Grok Build
 - Google Antigravity
 - Future providers with compatible usage or quota interfaces
 
@@ -44,7 +45,7 @@ TokenBar should:
 The initial versions of TokenBar will not:
 
 - Proxy AI requests.
-- Replace Claude Code, Codex, or Antigravity.
+- Replace Claude Code, Codex, Grok Build, or Antigravity.
 - Manage provider subscriptions.
 - Purchase additional credits.
 - Scrape provider websites.
@@ -63,6 +64,7 @@ Typical users may have:
 
 - Claude Pro or Max
 - ChatGPT Plus, Pro, Business, or another Codex-enabled plan
+- A SuperGrok plan used with Grok Build
 - Google Antigravity access
 - Multiple coding-agent subscriptions at the same time
 
@@ -117,6 +119,10 @@ Example:
 │ Weekly          ██████░░░  63%  │
 │ 37% remaining                    │
 │ Resets Sep 4                     │
+│                                  │
+│ Grok Build                       │
+│ Weekly          ███░░░░░░  28%  │
+│ 72% remaining                    │
 │                                  │
 │ Antigravity                      │
 │ Gemini          ███░░░░░░  31%  │
@@ -305,13 +311,13 @@ TokenBar uses a provider-adapter architecture.
                    │   ProviderManager   │
                    └──────────┬──────────┘
                               │
-              ┌───────────────┼───────────────┐
-              ▼               ▼               ▼
-       ClaudeProvider   CodexProvider   AntigravityProvider
-              │               │               │
-              ▼               ▼               ▼
-        Status Line       App Server      Status Line /
-          Relay            JSON-RPC        CLI source
+       ┌──────────────┬───────┴──────┬──────────────┐
+       ▼              ▼              ▼              ▼
+ ClaudeProvider  CodexProvider  GrokProvider  AntigravityProvider
+       │              │              │              │
+       ▼              ▼              ▼              ▼
+  Status Line     App Server    Agent stdio    Status Line /
+    Relay          JSON-RPC     ACP billing     CLI source
 ```
 
 All providers convert their native response into one common model.
@@ -326,6 +332,7 @@ All providers convert their native response into one common model.
 enum ProviderID: String, Codable, CaseIterable, Sendable {
     case claude
     case codex
+    case grok
     case antigravity
 }
 ```
@@ -542,6 +549,42 @@ TokenBar should:
 
 ---
 
+# Grok Build Integration
+
+Grok Build should use the installed `grok` CLI and its existing login.
+
+Architecture:
+
+```text
+TokenBar
+    │
+    ▼
+Process
+    │
+    ▼
+grok agent stdio
+    │
+    │ ACP JSON-RPC
+    ▼
+GrokAgentServer actor
+    │
+    ├── initialize
+    ├── authenticate
+    └── x.ai/billing
+```
+
+Grok exposes one shared subscription usage pool rather than separate 5-hour and weekly windows.
+
+TokenBar should use the period type Grok returns, normally weekly, and render monthly periods for older or differently configured accounts.
+
+Some stable Grok Build releases do not yet expose `x.ai/billing` over stdio.
+
+For those, TokenBar may read only the bearer token and user id that `grok login` wrote to `~/.grok/auth.json`, call the same billing endpoint the CLI uses, and discard them immediately.
+
+TokenBar must never refresh, copy, log, or cache that credential.
+
+---
+
 # Antigravity Integration
 
 Antigravity should follow the same adapter model as Claude.
@@ -640,6 +683,7 @@ TokenBar/
 ├── cache/
 │   ├── claude.json
 │   ├── codex.json
+│   ├── grok.json
 │   └── antigravity.json
 └── history/
     └── usage.jsonl
@@ -724,6 +768,7 @@ Example:
 Best available
 
 Codex          83%
+Grok Build     72%
 Antigravity    61%
 Claude         14%
 
@@ -787,6 +832,7 @@ Settings should include:
 ```text
 [x] Claude
 [x] Codex
+[x] Grok Build
 [x] Antigravity
 ```
 
@@ -897,6 +943,7 @@ Example:
 ```text
 [Codex] refresh completed
 [Claude] snapshot age: 31s
+[Grok Build] refresh completed
 [Antigravity] quota unavailable
 ```
 
@@ -915,6 +962,9 @@ Claude
 Codex
 Unable to refresh
 Last updated 18 minutes ago
+
+Grok Build
+72% remaining
 
 Antigravity
 46% remaining
@@ -1004,6 +1054,11 @@ TokenBar/
 │   │   │   ├── CodexProvider.swift
 │   │   │   ├── CodexAppServer.swift
 │   │   │   └── CodexProtocol.swift
+│   │   │
+│   │   ├── Grok/
+│   │   │   ├── GrokProvider.swift
+│   │   │   ├── GrokAgentServer.swift
+│   │   │   └── GrokProtocol.swift
 │   │   │
 │   │   └── Antigravity/
 │   │       └── AntigravityProvider.swift
@@ -1116,6 +1171,7 @@ ProviderManager.refreshAll()
   │
   ├── ClaudeProvider.fetchUsage()
   ├── CodexProvider.fetchUsage()
+  ├── GrokProvider.fetchUsage()
   └── AntigravityProvider.fetchUsage()
   │
   ▼
@@ -1268,7 +1324,6 @@ struct GeminiProvider: UsageProvider {
 
 Potential future integrations:
 
-- Cursor
 - GitHub Copilot
 - Gemini CLI
 - OpenRouter
@@ -1289,6 +1344,7 @@ Only add integrations when there is a reasonable supported mechanism for retriev
 - macOS menu bar application
 - Claude integration
 - Codex integration
+- Grok Build integration
 - Antigravity integration
 - Used/remaining percentage
 - Reset countdown

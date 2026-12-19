@@ -15,7 +15,7 @@ nonisolated enum ProviderID: String, Codable, CaseIterable, Sendable, Identifiab
         switch self {
         case .claude: "Claude"
         case .codex: "Codex"
-        case .grok: "Grok"
+        case .grok: "Grok Build"
         case .antigravity: "Antigravity"
         }
     }

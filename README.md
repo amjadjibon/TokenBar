@@ -5,7 +5,7 @@
 > Know your AI limits.
 
 A native macOS menu bar app that shows how much AI subscription quota you have
-left and when it resets, across Claude Code, Codex, Grok and Antigravity.
+left and when it resets, across Claude Code, Codex, Grok Build and Antigravity.
 
 No setup: every provider is read through the CLI you already have installed and
 signed in.
@@ -14,7 +14,7 @@ signed in.
 CL 16% ⚠
 ```
 
-`CL` is Claude, `CX` Codex, `GK` Grok, `AG` Antigravity — the menu bar names whichever
+`CL` is Claude, `CX` Codex, `GK` Grok Build, `AG` Antigravity — the menu bar names whichever
 provider is closest to its limit, so the number is never ambiguous about who it
 belongs to.
 
@@ -23,7 +23,7 @@ belongs to.
 Everything runs locally. There is no TokenBar account, no backend, and no
 telemetry. TokenBar never stores provider credentials, reads browser cookies,
 or scrapes provider websites — it reuses the authentication your existing CLIs
-already have. Grok's compatibility fallback briefly reads the local CLI token
+already have. Grok Build's compatibility fallback briefly reads the local CLI token
 to call the CLI's own billing endpoint; it is never logged or persisted.
 
 ## Requirements
@@ -42,7 +42,7 @@ brew install --cask amjadjibon/tap/tokenbar
 | --- | --- | --- |
 | Claude | `claude -p "/usage"` | None — uses your installed `claude` |
 | Codex | `codex app-server` → `account/rateLimits/read` | None — uses your installed `codex` |
-| Grok | `grok agent stdio` → `x.ai/billing` (CLI billing fallback) | None — uses your installed `grok` |
+| Grok Build | `grok agent stdio` → `x.ai/billing` (CLI billing fallback) | None — uses your installed `grok` |
 | Antigravity | `agy -p "/usage"` | None — uses your installed `agy` |
 
 Claude and Codex report which plan the account is on, shown as a badge beside
@@ -82,7 +82,7 @@ stale or wrong number.
 Quota appears for Claude subscription accounts. An API-key account gets a report
 with no quota lines, and TokenBar reports the provider as unavailable.
 
-### Grok
+### Grok Build
 
 Grok has one shared subscription usage pool rather than separate 5-hour and
 weekly coding windows. TokenBar uses the period type returned by Grok, so the
@@ -95,10 +95,10 @@ TokenBar first asks the official CLI over its local ACP transport:
 grok agent stdio  # initialize, authenticate, then x.ai/billing
 ```
 
-Some stable Grok builds do not yet expose `x.ai/billing` over stdio. For those,
+Some stable Grok Build releases do not yet expose `x.ai/billing` over stdio. For those,
 TokenBar reads only the bearer token and user id written by `grok login` to
 `~/.grok/auth.json`, sends them to the same
-`cli-chat-proxy.grok.com/v1/billing?format=credits` endpoint used by Grok Build,
+`cli-chat-proxy.grok.com/v1/billing?format=credits` endpoint the CLI itself uses,
 then immediately discards them. TokenBar never refreshes, copies, logs or caches
 the credential. Run `grok login` again if that credential expires.
 
@@ -162,7 +162,7 @@ notices are only sent for a quota you were actually warned about.
 └── cache/              # last successful reading per provider
 ```
 
-TokenBar reads no other files except Grok's `~/.grok/auth.json` compatibility
+TokenBar reads no other files except Grok Build's `~/.grok/auth.json` compatibility
 fallback described above. Every provider reuses its own CLI sign-in.
 
 ## Sandboxing
