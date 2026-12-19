@@ -1,6 +1,6 @@
 import Foundation
 
-/// A short-lived ACP session with `grok agent stdio`.
+/// A short-lived ACP session with `agent agent stdio` (or `grok agent stdio`).
 actor GrokAgentServer {
     private let executable: URL
     private var process: Process?
@@ -124,11 +124,11 @@ actor GrokAgentServer {
         else { return }
 
         if let error = object["error"] as? [String: Any] {
-            let message = (error["message"] as? String ?? "").lowercased()
             continuation.resume(
-                throwing: message.contains("authentication")
-                    ? ProviderError.authenticationRequired
-                    : ProviderError.unavailable
+                throwing: Self.providerError(
+                    code: error["code"] as? Int,
+                    message: error["message"] as? String ?? ""
+                )
             )
             return
         }
@@ -140,6 +140,13 @@ actor GrokAgentServer {
             return
         }
         continuation.resume(returning: data)
+    }
+
+    /// JSON-RPC's "method not found" means this CLI version has no usage
+    /// extension, which is not something signing in again would fix.
+    static func providerError(code: Int?, message: String) -> ProviderError {
+        if code == -32601 { return .unsupported }
+        return message.lowercased().contains("authentication") ? .authenticationRequired : .unavailable
     }
 
     private func expire(_ id: Int) {

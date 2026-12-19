@@ -45,6 +45,17 @@ struct GrokProviderTests {
         }
     }
 
+    /// `agent` comes first: an unrelated npm package also installs `grok`.
+    @Test func prefersTheAgentExecutable() {
+        #expect(GrokProvider.executableNames == ["agent", "grok"])
+    }
+
+    @Test func reportsACLIWithoutTheUsageMethodAsUnsupported() {
+        #expect(GrokAgentServer.providerError(code: -32601, message: "Method not found") == .unsupported)
+        #expect(GrokAgentServer.providerError(code: -32000, message: "Authentication required") == .authenticationRequired)
+        #expect(GrokAgentServer.providerError(code: nil, message: "boom") == .unavailable)
+    }
+
     @Test func selectsTheOIDCCredentialWithoutExposingOtherFields() throws {
         let data = Data(
             #"{"https://accounts.x.ai/sign-in":{"key":"legacy","user_id":"old"},"https://auth.x.ai::client":{"key":"oidc-token","user_id":"user-1","email":"ignored@example.com"}}"#.utf8

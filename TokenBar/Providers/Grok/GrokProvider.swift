@@ -3,6 +3,10 @@ import Foundation
 /// Reads the shared Grok subscription usage pool using the user's installed
 /// Grok Build CLI and its existing login.
 ///
+/// Grok Build 2.x installs as `agent` (with `grok` beside it). `agent` is looked
+/// up first because an unrelated npm package also installs a `grok` command,
+/// often earlier on `PATH`.
+///
 /// Newer CLIs own the entire request through the `x.ai/billing` ACP extension.
 /// Current stable builds may not expose that method over stdio yet, so the
 /// fallback reads only the CLI's bearer token and user id and sends them to the
@@ -26,15 +30,35 @@ nonisolated struct GrokProvider: UsageProvider {
     }
 
     func fetchUsage() async throws -> ProviderUsage {
-        guard let executable = await locator.find("grok") else {
+        guard let executable = await locateCLI() else {
             throw ProviderError.executableNotFound
         }
 
-        if let usage = try? await fetchThroughCLI(executable: executable) {
-            return usage
+        let cliError: (any Error)?
+        do {
+            return try await fetchThroughCLI(executable: executable)
+        } catch {
+            cliError = error
         }
-        return try await fetchThroughBillingEndpoint()
+
+        do {
+            return try await fetchThroughBillingEndpoint()
+        } catch {
+            // A CLI that answered but has no usage method explains the failure
+            // better than the fallback's error does.
+            if cliError as? ProviderError == .unsupported { throw ProviderError.unsupported }
+            throw error
+        }
     }
+
+    private func locateCLI() async -> URL? {
+        for name in Self.executableNames {
+            if let executable = await locator.find(name) { return executable }
+        }
+        return nil
+    }
+
+    static let executableNames = ["agent", "grok"]
 
     private func fetchThroughCLI(executable: URL) async throws -> ProviderUsage {
         let server = GrokAgentServer(executable: executable)

@@ -8,6 +8,8 @@ nonisolated enum ProviderError: Error, Sendable, Equatable {
     case processFailed(Int32)
     case timeout
     case unavailable
+    /// The installed tool works but does not report quota.
+    case unsupported
 }
 
 nonisolated extension ProviderError: LocalizedError {
@@ -20,6 +22,7 @@ nonisolated extension ProviderError: LocalizedError {
         case .processFailed(let code): "Tool exited with code \(code)"
         case .timeout: "Timed out"
         case .unavailable: "Unavailable"
+        case .unsupported: "This version does not report usage"
         }
     }
 }

@@ -42,7 +42,7 @@ brew install --cask amjadjibon/tap/tokenbar
 | --- | --- | --- |
 | Claude | `claude -p "/usage"` | None — uses your installed `claude` |
 | Codex | `codex app-server` → `account/rateLimits/read` | None — uses your installed `codex` |
-| Grok Build | `grok agent stdio` → `x.ai/billing` (CLI billing fallback) | None — uses your installed `grok` |
+| Grok Build | `agent agent stdio` → `x.ai/billing` (CLI billing fallback) | None — uses your installed `agent` (or `grok`) |
 | Antigravity | `agy -p "/usage"` | None — uses your installed `agy` |
 
 Claude and Codex report which plan the account is on, shown as a badge beside
@@ -89,11 +89,17 @@ weekly coding windows. TokenBar uses the period type returned by Grok, so the
 bar is normally `Weekly` and will also render a `Monthly` period correctly for
 an older or differently configured account.
 
-TokenBar first asks the official CLI over its local ACP transport:
+TokenBar first asks the official CLI over its local ACP transport. Grok Build
+2.x installs as `agent`, so TokenBar looks for `agent` before `grok` (an
+unrelated npm package also installs a `grok` command):
 
 ```sh
-grok agent stdio  # initialize, authenticate, then x.ai/billing
+agent agent stdio  # initialize, authenticate, then x.ai/billing
 ```
+
+Grok Build 2.0.25 no longer answers `x.ai/billing`. When neither that nor the
+fallback below works, TokenBar shows "This version does not report usage"
+rather than asking you to sign in again.
 
 Some stable Grok Build releases do not yet expose `x.ai/billing` over stdio. For those,
 TokenBar reads only the bearer token and user id written by `grok login` to
@@ -168,7 +174,7 @@ fallback described above. Every provider reuses its own CLI sign-in.
 ## Sandboxing
 
 TokenBar runs outside the macOS app sandbox. It has to: it launches your own
-`claude`, `codex`, `grok` and `agy` binaries, which read credentials and config from
+`claude`, `codex`, `agent` (Grok Build) and `agy` binaries, which read credentials and config from
 your home directory. That does not work from inside a sandbox container. The hardened
 runtime stays enabled.
 

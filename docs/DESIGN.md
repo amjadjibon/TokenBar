@@ -551,7 +551,7 @@ TokenBar should:
 
 # Grok Build Integration
 
-Grok Build should use the installed `grok` CLI and its existing login.
+Grok Build should use the installed CLI (`agent`, or `grok`) and its existing login.
 
 Architecture:
 
@@ -562,7 +562,7 @@ TokenBar
 Process
     │
     ▼
-grok agent stdio
+agent agent stdio
     │
     │ ACP JSON-RPC
     ▼
